@@ -6,13 +6,16 @@ import com.amyndev.orderservice.query.entities.Order;
 import com.amyndev.orderservice.query.repositories.OrderRepository;
 import org.axonframework.eventhandling.EventHandler;
 import org.springframework.stereotype.Service;
+import org.springframework.cloud.stream.function.StreamBridge;
 
 @Service
 public class OrderEventHandler {
     private final OrderRepository orderRepository;
+    private final StreamBridge streamBridge;
 
-    public OrderEventHandler(OrderRepository orderRepository) {
+    public OrderEventHandler(OrderRepository orderRepository, StreamBridge streamBridge) {
         this.orderRepository = orderRepository;
+        this.streamBridge = streamBridge;
     }
 
     @EventHandler
@@ -25,6 +28,9 @@ public class OrderEventHandler {
         order.setPrice(event.getPrice());
         order.setStatus(event.getStatus());
         orderRepository.save(order);
+
+        // Publish to Kafka
+        streamBridge.send("order-out-0", event);
     }
 
     @EventHandler
